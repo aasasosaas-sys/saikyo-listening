@@ -1,10 +1,14 @@
 # 最強リスニング
 
-共通テスト英語リスニング対策のAndroidアプリです。
+共通テスト英語リスニング対策アプリです。Android版と、iPhone用のWeb版があります。
 
 ## [⬇ ダウンロード（約190MB）](https://github.com/aasasosaas-sys/saikyo-listening/releases/latest/download/_v1.3.3.apk)
 
-Android 10以上で使えます。iPhoneでは使えません。
+Android 10以上で使えます。
+
+## [📱 iPhoneはこちら（Web版）](https://aasasosaas-sys.github.io/saikyo-listening/iphone/)
+
+Safariで開いて、共有ボタンから「ホーム画面に追加」すると、アプリのように使えます。設定タブで音声（約289MB）を保存すると、電波がなくても使えます。日本語の読み上げはAndroid版だけです。
 
 <p><img src="img/1.png" width="19%"> <img src="img/2.png" width="19%"> <img src="img/3.png" width="19%"> <img src="img/4.png" width="19%"> <img src="img/5.png" width="19%"></p>
 
@@ -20,7 +24,7 @@ Android 10以上で使えます。iPhoneでは使えません。
 - **模試とミニテスト**：100点の模試は約23分。10分だけのテストも作れます
 - **記録**：目標点とくらべた、いまの点数の目安と推移
 
-## 入れ方
+## 入れ方（Android）
 
 1. 上の「ダウンロード」を、Androidスマホで開く
 2. ダウンロードした `_v1.3.3.apk` を開く
