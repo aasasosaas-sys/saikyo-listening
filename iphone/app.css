@@ -131,6 +131,9 @@ td.m{height:44px;font-size:20px;cursor:pointer;width:22%}td .an{color:var(--ok);
 .ph.mk .bar{visibility:hidden}.ph.mk b{white-space:nowrap;font-size:16px}.ph.mk .o{color:var(--ok)}.ph.mk .x{color:var(--ng)}.ph.mk b span{min-width:0}.ph.mk button{color:var(--mark);font-weight:700;font-size:14.5px;min-height:36px;white-space:nowrap}
 @media(max-height:560px){.stk{position:static;max-height:none}}
 
+.fl{display:block;margin-top:16px}.fl b{display:block;font-size:15px;margin-bottom:6px}.fl input{width:100%;min-height:52px;font:inherit;font-size:17px;color:var(--ink);background:none;border:1.6px solid var(--line);border-radius:14px;padding:10px 14px;box-sizing:border-box}.fl input:focus{outline:none;border-color:var(--mark)}#acf .sub{margin-top:6px}.acm{color:var(--ng);font-size:15px;min-height:1.6em;margin-top:4px}.seg2{display:flex;gap:8px}.seg2 button{flex:1}
+.acb{display:block}.acb>*+*{margin-left:0}.acb>.row{margin-left:-5px}
+
 html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-callout:none}
 body,#player,#tut{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #toast{bottom:calc(88px + env(safe-area-inset-bottom))}

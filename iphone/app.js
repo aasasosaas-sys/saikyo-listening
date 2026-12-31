@@ -13,7 +13,7 @@ const MAX={'1a':4,'1b':3,'2':4,'3':3,'4a':4,'4b':4,'4c':4,'5':16,'6a':6,'6b':8};
 const T={pre:{'4a':12,'4b':18.8,'4c':15.9,'5':63,'6a':15.9,'6b':16.9},gap:{'1a':4.8,'1b':3.8,'2':3.8},ans:{'1a':6.8,'1b':4.8,'2':4.8,'3':8.8,'4a':20.8,'4b':24,'4c':9,'5':51,'6a':20.9,'6b':20.9}};
 const big=p=>p[0],Q={};for(const p in D.parts)for(const q of D.parts[p]){q.p=p;Q[q.id]=q}
 let H=load('h',{}),F=load('fav',{}),C=Object.assign({min:20,parts:['1','2','3','4','5','6'],ears:true,replay:true,ja:false,speed:1,theme:'auto',by:'min',tpt:30,tmin:10,tparts:['1','2','3','4','5','6'],pre:{},rway:'test',rby:'min',rpt:30,rmin:10,rparts:['1','2','3','4','5','6'],rfill:false,goal:null,tut:0,tr:true,exam:'2027-01-16',mm:20},load('cfg',{}));
-const cfg=()=>save('cfg',C);
+const cfg=()=>{save('cfg',C);Sync.cfg()};
 // reading time before the audio: the official one unless the user has set a number of seconds
 const preOf=p=>C.pre[p]!=null?C.pre[p]:T.pre[p]||0,preSet=()=>Object.keys(C.pre).some(p=>Math.abs(C.pre[p]-(T.pre[p]||0))>=.5);
 
@@ -28,8 +28,8 @@ function slots(q){const p=q.p,n=FIRST[p];
 function points(q,an){const s=slots(q),ok={};let r=0;s.forEach((x,i)=>{ok[x.g]=(ok[x.g]??x.pt)*(an&&an[i]===x.a?1:0)});for(const g in ok)r+=ok[g];return r}
 // points per day and part, for the trend chart: {day:{part:[got,max]}}
 let TR=load('trend',{});
-function trend(id,g,m){const p=Q[id].p[0],d=day(new Date()),o=TR[d]||(TR[d]={}),x=o[p]||(o[p]=[0,0]);x[0]+=g;x[1]+=m;save('trend',TR)}
-function record(id,pt){if(pt!=null)trend(id,pt,MAX[Q[id].p]);const h=H[id]||(H[id]={n:0});h.t=Date.now();h.n++;if(pt!=null){h.o=[h.s??(h.p!=null&&h.p<MAX[Q[id].p]?0:null),h.u||'',h.g||0];stage(id,pt);h.b=Math.max(h.b||0,pt)}save('h',H)}
+function trend(id,g,m){const p=Q[id].p[0],d=day(new Date()),o=TR[d]||(TR[d]={}),x=o[p]||(o[p]=[0,0]);x[0]+=g;x[1]+=m;save('trend',TR);Sync.trend(d,p,g,m)}
+function record(id,pt){if(pt!=null)trend(id,pt,MAX[Q[id].p]);const h=H[id]||(H[id]={n:0});h.t=Date.now();h.n++;if(pt!=null){h.o=[h.s??(h.p!=null&&h.p<MAX[Q[id].p]?0:null),h.u||'',h.g||0];stage(id,pt);h.b=Math.max(h.b||0,pt)}save('h',H);Sync.touch()}
 // ---------- review: a missed question comes back until it is right three times, a day and then three days apart ----------
 // h.s = right answers in a row since the miss (0-2), h.u = day it is due, h.g = graduated, h.o = the state before the last answer
 const inDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return day(d)};
@@ -248,6 +248,30 @@ const TA={goal(){gv=null;guide(1,1)},tut(){gv=null;tab='bus';guide(0)},tclose(){
   ttest(){C.by='min';C.tmin=10;C.tparts=PARTS.slice();tab='mock';endTut();mini('m')}};
 // ---------- reading time ----------
 let prePg=false;
+// ---------- account ----------
+let ac=null; // open account page: {m:'login'|'signup'|'pass',id,pw,msg,busy,sure}
+const acTime=t=>{const d=new Date(t),n=x=>String(x).padStart(2,'0');return (day(d)==day(new Date())?'今日':(d.getMonth()+1)+'/'+d.getDate())+' '+d.getHours()+':'+n(d.getMinutes())};
+const acStat=()=>{const s=Sync.state;return s.busy?'同期しています':s.err?esc(s.err):s.dirty?'まだ送っていない記録があります。つながると自動で送ります':s.at?'最後の同期：'+acTime(s.at):''};
+function acRow(){const s=Sync.state;return `<h2>記録の引き継ぎ</h2>`+(s.on?`<div class="set acb"><b>${esc(s.id)} でログイン中</b><span class="sub" id="acs">${acStat()}</span><div class="row" style="margin-top:10px"><button class="ov pill" data-do="acsync">今すぐ同期</button><button class="ov pill" data-do="acpass">パスワード変更</button><button class="ov pill" data-do="acout">ログアウト</button></div></div>`
+  :`<button class="set" data-do="aclogin"><span><b>ログイン・新しく登録</b><span class="sub">${s.id?esc(s.err||'ログアウト中です（前回のID：'+s.id+'）'):'機種変更や2台目のスマホでも、点数・解き直し・星がそろいます。しなくても今まで通り使えます'}</span></span></button>`)}
+function acPage(){const m=ac.m,up=m=='signup',pa=m=='pass';return `<button class="back" data-do="acback" style="min-height:44px;color:var(--sub)">‹ 設定</button><h1 style="margin:4px 0 14px">${pa?'パスワードの変更':up?'新しく登録':'ログイン'}</h1>
+  ${pa?'':`<div class="seg2">${[['login','ログイン'],['signup','新しく登録']].map(([k,n])=>`<button class="ov pill" data-ac="${k}" aria-pressed="${m==k}">${n}</button>`).join('')}</div>`}
+  <form id="acf" autocomplete="on">${pa?`<input type="text" name="username" autocomplete="username" value="${esc(Sync.state.id||'')}" hidden>`:`<label class="fl"><b>ID</b><input id="aci" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" value="${esc(ac.id)}"></label>${up?'<p class="sub">半角の英数字と_で3〜20文字。本名は使わないでください。</p>':''}`}
+  <label class="fl"><b>${pa?'新しいパスワード':'パスワード'}</b><input id="acp" name="password" type="${ac.see?'text':'password'}" autocomplete="${up||pa?'new-password':'current-password'}" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(ac.pw)}"></label>${up||pa?'<p class="sub">8文字以上。ほかで使っているものは避けてください。</p>':''}
+  <button type="button" class="tl" data-do="acsee" style="text-align:left;width:auto">${ac.see?'パスワードを隠す':'パスワードを表示'}</button>
+  <p class="acm" role="alert">${esc(ac.msg||'')}</p><button class="go" type="submit" style="margin-top:6px"${ac.busy?' disabled':''}>${ac.busy?'お待ちください':pa?'変更する':up?'登録する':'ログインする'}</button></form>
+  ${pa?'<p class="sub" style="margin-top:16px">変更すると、ほかのスマホではログインし直しになります。</p>':up?'<p class="sub" style="margin-top:16px">メールアドレスは使いません。そのかわり、パスワードを忘れると元に戻せないので、必ずメモしてください。</p><p class="sub" style="margin-top:8px">送るのは、ID・問題ごとの正誤と日時・点数・星・設定だけです。いまこのスマホにある記録も引き継がれます。</p>':'<p class="sub" style="margin-top:16px">このスマホの記録と、IDに保存した記録を合わせます。</p>'}
+  ${pa?'<button class="tl" data-do="acdel" style="margin-top:26px;color:var(--ng)">アカウントを消す</button><p class="sub">保存した記録がサーバーから消えます。このスマホの記録は残ります。</p>':''}`}
+const acErr=t=>{ac.busy=false;ac.msg=t;render()};
+async function acSend(){if(!ac||ac.busy)return;const m=ac.m,me=ac;document.activeElement&&document.activeElement.blur();if(m!='pass'&&!ac.id.trim()||!ac.pw)return acErr(m=='pass'?'パスワードを入れてください':'IDとパスワードを入れてください');
+  ac.busy=true;ac.msg='';render();const r=m=='pass'?await Sync.password(ac.pw):await Sync[m](ac.id,ac.pw,ac.sure==ac.id);if(ac!==me)return render();
+  if(r.ask){ac.sure=ac.id;return acErr(r.ask)}if(r.error)return acErr(r.error);ac=null;render();top0();toast(m=='pass'?'パスワードを変えました':m=='signup'?'登録しました':r.synced?'ログインして記録をそろえました':'ログインしました。記録はあとで同期します')}
+const ACA={aclogin(){ac={m:Sync.state.id?'login':'signup',id:Sync.state.id||'',pw:''};render();top0()},acpass(){ac={m:'pass',id:'',pw:''};render();top0()},acback(){ac=null;render()},acsee(){ac.see=!ac.see;render()},
+  acsync(){Sync.now().then(ok=>toast(ok?'同期しました':Sync.state.err||'同期できませんでした'))},
+  acout(){if(!Sync.state.dirty||ACA.out>Date.now()-4000){Sync.logout().then(()=>{render();toast('ログアウトしました。記録はこのスマホに残っています')})}else{ACA.out=Date.now();toast('まだ送っていない記録があります。もう一度押すとログアウト')}},
+  acdel(){if(!(ACA.del>Date.now()-4000)){ACA.del=Date.now();return toast('もう一度押すと、アカウントを消します')}ACA.del=0;Sync.remove().then(r=>{if(r.error)return ac&&acErr(r.error);ac=null;render();toast('アカウントを消しました')})}};
+document.addEventListener('input',e=>{if(!ac)return;if(e.target.id=='aci'){ac.id=e.target.value;ac.sure=null}if(e.target.id=='acp')ac.pw=e.target.value});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id=='acf'){const i=$('#aci'),p=$('#acp');if(i)ac.id=i.value;ac.pw=p.value;acSend()}});
 function prePage(){const ps=SUB_ALL(PARTS);
   return `<div class="ptop" style="padding:0;margin:-8px 0 6px -12px"><button class="ic" data-do="preback" aria-label="もどる">${ic('back')}</button><div class="tt"><b style="font-size:20px">先読み時間</b></div></div>
   <p class="sub" style="margin:0 0 14px">音声が流れる前に、設問・選択肢・図表を読む時間です。「1問ずつ」「本番と同じ間」「模試」「画面を見ながら」で使います。読み終わったら「すぐ聞く」で飛ばせます。「+5秒」は全部の大問に足します。</p>
@@ -280,6 +304,7 @@ function recPage(){const l=log(),ds=[],now=new Date();for(let i=6;i>=0;i--){cons
   ${skillBox()}
   ${chart()}`}
 function setPage(){const t=tts();return `<h1 style="margin-bottom:14px">設定</h1>${preRow()}
+  ${acRow()}
   <h2>本番での目標点</h2>${goalBox()||'<button class="set" data-do="goal"><span><b>目標点を決める</b><span class="sub">本番での目標点を入れると、いまの点数とくらべられます</span></span></button>'}
   <h2>本番の日</h2><label class="set" style="cursor:pointer"><span><b>共通テスト</b><span class="sub">「今日のメニュー」に残りの日数が出ます</span></span><input id="xd" type="date" value="${esc(C.exam||'')}" aria-label="本番の日"></label>
   <h2>再生の設定</h2>
@@ -293,7 +318,7 @@ function setPage(){const t=tts();return `<h1 style="margin-bottom:14px">設定</
   <h2>コピー・AI利用の禁止</h2><p class="sub">自分の勉強には無料で使えます。配布ページのリンクも共有できます。</p>
   <p class="sub" style="margin-top:8px">問題文・音声・解説・訳・図・プログラムのコピー、再配布、作り変えと、AIの学習・抜き出し・複製に使うことは、持ち主（GitHub：aasasosaas-sys）本人以外は禁止です。他の人が作った素材には、それぞれのライセンスが適用されます。</p>
   <p class="sub" style="margin-top:8px">© 2026 aasasosaas-sys. No copying, scraping or AI training by anyone other than the owner.</p>`}
-function render(){document.documentElement.dataset.theme=C.theme;const m=$('#main');m.innerHTML=tab=='bus'?home():tab=='list'?(sub?partPage(sub):listPage()):tab=='mock'?mockPage():tab=='redo'?redoPage():tab=='set'?setPage():recPage();if(prePg)m.innerHTML=prePage();
+function render(){document.documentElement.dataset.theme=C.theme;const m=$('#main');m.innerHTML=tab=='bus'?home():tab=='list'?(sub?partPage(sub):listPage()):tab=='mock'?mockPage():tab=='redo'?redoPage():tab=='set'?setPage():recPage();if(prePg)m.innerHTML=prePage();if(ac)m.innerHTML=acPage();
   $('#nav').innerHTML=[['bus','bus','バス'],['list','list','大問別'],['redo','redo','解き直し'],['mock','mock','模試'],['rec','rec','記録'],['set','set','設定']].map(([t,i,n])=>`<button data-tab="${t}"${tab==t?' aria-current="page"':''}>${ic(i)}${n}</button>`).join('')}
 
 // ---------- question view ----------
@@ -376,7 +401,7 @@ function sync(it,gi,rev){if(!plOpen)return;const pl=snip?!snip.over&&snip.st&&sn
   else if(it.p=='ans'&&S.mode!='ears'&&S.an[gi]&&S.an[gi].every(v=>v!=null)&&!S.items.slice(S.at,S.items.length).some(x=>x.g==gi&&x.p=='m'))nx=`<button class="btn main" data-do="go">${S.mode=='exam'?'次へ進む':'答えを見る'}</button>`;
   else if(S.mode=='ears'&&S.peek&&!rev)nx='<button class="btn" data-do="peek">問題をかくす</button>';
   const el=$('#nx');if(el.dataset.h!=nx){el.dataset.h=nx;el.innerHTML=nx}}
-function endExam(){let s=0,m=0;const d={};S.gs.forEach((g,i)=>{if(g.id!='end'){const a=points(Q[g.id],S.an[i]||[]),b=MAX[Q[g.id].p],P=big(g.id),x=d[P]||(d[P]=[0,0]);s+=a;m+=b;x[0]+=a;x[1]+=b}});S.score=[s,m];if(S.mini){const h=load('mocks',[]);h.push({t:Date.now(),s,m,d,...(S.redo?{r:1}:{}),...(preSet()?{pr:1}:{}),ps:PARTS.filter(P=>S.gs.some(g=>big(g.id)==P)).join('・')});save('mocks',h)}else if(m==100&&S.gs.length>=20){const h=load('mocks',[]);h.push({t:Date.now(),s,d,...(preSet()?{pr:1}:{})});save('mocks',h)}}
+function endExam(){let s=0,m=0;const d={};S.gs.forEach((g,i)=>{if(g.id!='end'){const a=points(Q[g.id],S.an[i]||[]),b=MAX[Q[g.id].p],P=big(g.id),x=d[P]||(d[P]=[0,0]);s+=a;m+=b;x[0]+=a;x[1]+=b}});S.score=[s,m];if(S.mini){const h=load('mocks',[]);h.push({t:Date.now(),s,m,d,...(S.redo?{r:1}:{}),...(preSet()?{pr:1}:{}),ps:PARTS.filter(P=>S.gs.some(g=>big(g.id)==P)).join('・')});save('mocks',h);Sync.touch()}else if(m==100&&S.gs.length>=20){const h=load('mocks',[]);h.push({t:Date.now(),s,d,...(preSet()?{pr:1}:{})});save('mocks',h);Sync.touch()}}
 function results(){const miss=S.mode=='exam'?S.gs.filter((g,i)=>g.id!='end'&&points(Q[g.id],S.an[i]||[])<MAX[Q[g.id].p]).length:0;$('.ctl').innerHTML=`<div class="nx">${miss?`<button class="btn" data-do="wrongs">${miss}題を解き直す</button>`:''}<button class="btn main" data-do="close">おわる</button></div>`;const b=$('#q'),ex=S.mode=='exam';$('#pt').textContent=S.title;$('#ps').textContent='';$('#pb').style.width='100%';$('#star').style.visibility='hidden';
   const L=S.gs.map((g,i)=>[g,i]).filter(([g,i])=>g.id!='end'&&(S.done[i]));let s=0,m=0;if(ex)[s,m]=S.score;else L.forEach(([g,i])=>{if(S.an[i]&&S.an[i].some(x=>x!=null)){s+=points(Q[g.id],S.an[i]);m+=MAX[Q[g.id].p]}});
   const by=ex?PARTS.map(P=>{let a=0,c=0;L.forEach(([g,i])=>{if(big(g.id)==P){a+=points(Q[g.id],S.an[i]||[]);c+=MAX[Q[g.id].p]}});return c?`<span>第${P}問 <b>${a}</b>/${c}</span>`:''}).join(''):'';
@@ -391,8 +416,8 @@ const top0=()=>{$('#main').scrollTop=0};
 function reread(d){const gi=(S.items[S.at||0]||{}).g||0,p=Q[S.gs[gi].id].p,old=preOf(p),el=Math.min(st.pos||0,dur(S.items[S.at||0])),left=dur(S.items[S.at||0])-el;setPre(p,Math.max(0,Math.round(old)+d));
   const it=[];S.gs.forEach((g,i)=>items_(g).forEach(x=>{x.g=i;it.push(x)}));const at=it.findIndex(x=>x.g==gi),a=it[at];
   if(a.p=='pre'&&a.s)a.s=Math.max(300,left+(preOf(p)-old)*1000);S.items=it;S.at=at;if(S.limit)S.limit=Math.max(60000,S.limit-(st.played||0));keep();send(it,S.gs.map(name),S.limit,at);toast(`第${big(p)}問 ${SUBN[p]}：先読み${Math.round(preOf(p))}秒（次からも）`);tick()}
-const ACT={...TA,menu(){const m=menu(),l=m.ids.filter(x=>!mDone(m,x[0])).map(x=>Q[x[0]]);slow(l,'今日のメニュー')},menunew(){makeMenu();render();top0()},menuears(){const m=menu(),l=m.ids.filter(x=>!mDone(m,x[0])).map(x=>Q[x[0]]);bus({parts:PARTS.filter(P=>l.some(q=>big(q.p)==P)),src:p=>l.filter(q=>q.p==p),min:C.mm,ears:true,title:'今日のメニュー '})},tr(){C.tr=!C.tr;cfg();const b=$('#q'),y=b.scrollTop;b.querySelectorAll('.tr').forEach(e=>e.classList.toggle('nj',!C.tr));b.querySelectorAll('[data-do=tr]').forEach(e=>e.textContent=C.tr?'訳をかくす':'訳を見る');b.scrollTop=y},rp(){reread(5)},rm(){reread(-5)},pre(){prePg=$('#main').scrollTop+1;render();top0()},preback(){const y=prePg-1;prePg=false;render();$('#main').scrollTop=y},redo,wrongs(){const l=S.gs.map((g,i)=>g.id!='end'&&points(Q[g.id],S.an[i]||[])<MAX[Q[g.id].p]?Q[g.id]:0).filter(Boolean);slow(l,'まちがい直し')},graph(){tab='rec';gk='test';gi0=null;render();const m=$('#main'),e=$('.gr');m.scrollTop=e?e.getBoundingClientRect().top-m.getBoundingClientRect().top+m.scrollTop-260:0},bus(){bus()},mini(){mini()},resume(){openPlayer()},list(){sub=null;render()},mock(){mock(['1a','1b','2','3','4a','4b','4c','5','6a','6b'],'模試 100点')},close(){if(S&&(S.over||S.mode=='slow'))quit();else closePlayer()},stop(){if(S&&S.mode=='exam'&&!S.over){if(!ACT.sure||Date.now()-ACT.sure>3000){ACT.sure=Date.now();toast('採点せずに終了します。もう一度押すと終了');return}}quit()},
-  star(){const g=S.gs[cur];if(!g)return;if(F[g.id])delete F[g.id];else{F[g.id]=1;toast('星をつけました')}save('fav',F);$('#star').setAttribute('aria-pressed',!!F[g.id])},
+const ACT={...TA,...ACA,menu(){const m=menu(),l=m.ids.filter(x=>!mDone(m,x[0])).map(x=>Q[x[0]]);slow(l,'今日のメニュー')},menunew(){makeMenu();render();top0()},menuears(){const m=menu(),l=m.ids.filter(x=>!mDone(m,x[0])).map(x=>Q[x[0]]);bus({parts:PARTS.filter(P=>l.some(q=>big(q.p)==P)),src:p=>l.filter(q=>q.p==p),min:C.mm,ears:true,title:'今日のメニュー '})},tr(){C.tr=!C.tr;cfg();const b=$('#q'),y=b.scrollTop;b.querySelectorAll('.tr').forEach(e=>e.classList.toggle('nj',!C.tr));b.querySelectorAll('[data-do=tr]').forEach(e=>e.textContent=C.tr?'訳をかくす':'訳を見る');b.scrollTop=y},rp(){reread(5)},rm(){reread(-5)},pre(){prePg=$('#main').scrollTop+1;render();top0()},preback(){const y=prePg-1;prePg=false;render();$('#main').scrollTop=y},redo,wrongs(){const l=S.gs.map((g,i)=>g.id!='end'&&points(Q[g.id],S.an[i]||[])<MAX[Q[g.id].p]?Q[g.id]:0).filter(Boolean);slow(l,'まちがい直し')},graph(){tab='rec';gk='test';gi0=null;render();const m=$('#main'),e=$('.gr');m.scrollTop=e?e.getBoundingClientRect().top-m.getBoundingClientRect().top+m.scrollTop-260:0},bus(){bus()},mini(){mini()},resume(){openPlayer()},list(){sub=null;render()},mock(){mock(['1a','1b','2','3','4a','4b','4c','5','6a','6b'],'模試 100点')},close(){if(S&&(S.over||S.mode=='slow'))quit();else closePlayer()},stop(){if(S&&S.mode=='exam'&&!S.over){if(!ACT.sure||Date.now()-ACT.sure>3000){ACT.sure=Date.now();toast('採点せずに終了します。もう一度押すと終了');return}}quit()},
+  star(){const g=S.gs[cur];if(!g)return;if(F[g.id])delete F[g.id];else{F[g.id]=1;toast('星をつけました')}save('fav',F);Sync.fav(g.id,!!F[g.id]);$('#star').setAttribute('aria-pressed',!!F[g.id])},
   toggle(){if(S.over)return;if(snip){if(snip.over){const u=snip.k;ACT.again()}else N&&N.toggle();return}if(S.stopped)return ACT.cont();if(S.mode=='slow'&&(!st.on||st.ended))return ACT.again();N&&N.toggle()},
   next(){if(S.over)return;if(S.mode=='slow')return S.done[0]?ACT.nextq():toast('答えると次へ進めます');N&&N.next()},prev(){if(S.over)return;if(S.mode=='slow')return ACT.again();N&&N.prev()},
   speed(){const v=[.8,.9,1,1.1,1.2,1.35,1.5];C.speed=v[(v.indexOf(C.speed)+1)%v.length];cfg();N&&N.speed(C.speed);$('#sp').textContent=C.speed+'x'},
@@ -411,7 +436,8 @@ document.addEventListener('change',e=>{if(e.target.id=='xd'){C.exam=e.target.val
 document.addEventListener('focusout',e=>{if(e.target.id=='tg'){setTimeout(()=>{if(tu&&tu.i==1)drawTut()},120);return}if(e.target.id=='tv'||e.target.dataset.pi)setTimeout(()=>{const a=document.activeElement;if(a&&(a.id=='tv'||a.dataset&&a.dataset.pi))return;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},120)});
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-memo]');if(!b)return;const d=b.dataset;
   if(d.do)return ACT[d.do]();
-  if(d.tab){tab=d.tab;sub=null;prePg=false;render();$('#main').scrollTop=0;return}
+  if(d.ac){ac.m=d.ac;ac.msg='';return render()}
+  if(d.tab){tab=d.tab;sub=null;prePg=false;ac=null;render();$('#main').scrollTop=0;return}
   if(d.min){C.min=Math.max(5,Math.min(180,C.min+ +d.min));cfg();return render()}
   if(d.gk){gk=d.gk;gi0=null;return render()}
   if(d.gp!=null){gp=d.gp;gi0=null;return render()}
@@ -437,11 +463,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-mem
     if(d.run=='slow')return slow(fresh(l),t);if(d.run=='wrong')return slow(fresh(l.filter(wrong)),t+' まちがい直し');if(d.run=='fav')return slow(l.filter(q=>F[q.id]),t+' 星の問題');
     if(d.run=='busone'){const o=C.parts;C.parts=[P];try{bus()}finally{C.parts=o}return}
     const gs=[];for(let r=0,R=P<'4'?1:3;r<R;r++)for(const p of f)fresh(D.parts[p]).slice(r*COUNT[p],(r+1)*COUNT[p]).forEach((q,i)=>gs.push({id:q.id,no:FIRST[p]+i}));return start(gs,'exam',t+' 本番の間')}
-  if(d.a){tapA=d.a;const [s,i]=d.a.split(',').map(Number),gi=cur,x=an(gi);if(S.mode!='slow'&&S.done[gi]&&S.mode!='exam')return;x[s]=x[s]===i?null:i;if(S.mode=='exam'&&S.done[gi]){/* late change: keep the record honest */const id=S.gs[gi].id,np=points(Q[id],x);trend(id,np-(H[id].p||0),0);stage(id,np);save('h',H)}keep();if(S.mode=='slow'&&x.length==1&&x[0]!=null)finish(0);tick();return}
+  if(d.a){tapA=d.a;const [s,i]=d.a.split(',').map(Number),gi=cur,x=an(gi);if(S.mode!='slow'&&S.done[gi]&&S.mode!='exam')return;x[s]=x[s]===i?null:i;if(S.mode=='exam'&&S.done[gi]){/* late change: keep the record honest */const id=S.gs[gi].id,np=points(Q[id],x);trend(id,np-(H[id].p||0),0);stage(id,np);H[id].t=Date.now();save('h',H);Sync.touch()}keep();if(S.mode=='slow'&&x.length==1&&x[0]!=null)finish(0);tick();return}
   if(d.memo){const M=S.memo||(S.memo={});M[d.memo]={'':'○','○':'×','×':''}[M[d.memo]||''];S.memoN=(S.memoN||0)+1;tick();return}
   if(d.ln){const [k,i]=d.ln.split(',');if(S.mode!='slow'){toast('再生中は使えません。終わったあとの見直しで使えます');return}snippet(k,+i);document.querySelectorAll('.ln.now').forEach(x=>x.classList.remove('now'));b.classList.add('now');return}
   if(d.rv)return review(+d.rv)});
-window.App={kinds,skills,menu,makeMenu,later,inRev,inDays,record,visible(v){vis=v;if(v){if(S)tick();if(!plOpen)render()}},back(){if(tu){if(tu.one){endTut();return true}if(tu.i){TA.tprev();return true}return false}if(plOpen){ACT.close();return true}if(prePg){ACT.preback();return true}if(sub){ACT.list();return true}if(tab!='bus'){tab='bus';render();return true}return false},get S(){return S},get st(){return st},plan,test,pace,C,H,wrong,preOf,items,slots,points,Q,total,start,view:(q,a,r)=>{S=S||{mode:'slow',gs:[{id:q.id}]};return view(q,a,r,0)}};
+window.App={kinds,skills,menu,makeMenu,later,inRev,inDays,record,visible(v){vis=v;if(v){if(S)tick();if(!plOpen&&!ac)render();Sync.show()}else Sync.hide()},back(){if(tu){if(tu.one){endTut();return true}if(tu.i){TA.tprev();return true}return false}if(plOpen){ACT.close();return true}if(ac){ACT.acback();return true}if(prePg){ACT.preback();return true}if(sub){ACT.list();return true}if(tab!='bus'){tab='bus';render();return true}return false},get S(){return S},get st(){return st},plan,test,pace,C,H,wrong,preOf,items,slots,points,Q,total,start,view:(q,a,r)=>{S=S||{mode:'slow',gs:[{id:q.id}]};return view(q,a,r,0)}};
+Sync.init({H,F,C,TR,changed(){if(!plOpen&&!ac&&!tu&&!prePg){const a=document.activeElement;if(!(a&&a.tagName=='INPUT')){const y=$('#main').scrollTop;render();$('#main').scrollTop=y}}},status(){const e=$('#acs');if(e)e.innerHTML=acStat();else if(tab=='set'&&!ac&&!plOpen&&!prePg&&!tu&&!Sync.state.on)render()}});
 render();setInterval(()=>{if(vis&&S)tick()},200);
 if(S&&N){try{st=JSON.parse(N.state())}catch(e){}if(S.mode=='slow'){S=null;save('sess',null)}else if(st.on&&!S.over)openPlayer();render()}
 
