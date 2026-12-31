@@ -2,7 +2,7 @@
 
 共通テスト英語リスニング対策のAndroidアプリです。
 
-## [⬇ ダウンロード（約190MB）](https://github.com/aasasosaas-sys/saikyo-listening/releases/latest/download/saikyo-listening.apk)
+## [⬇ ダウンロード（約190MB）](https://github.com/aasasosaas-sys/saikyo-listening/releases/latest/download/_v1.3.3.apk)
 
 Android 10以上で使えます。iPhoneでは使えません。
 
@@ -23,7 +23,7 @@ Android 10以上で使えます。iPhoneでは使えません。
 ## 入れ方
 
 1. 上の「ダウンロード」を、Androidスマホで開く
-2. ダウンロードした `saikyo-listening.apk` を開く
+2. ダウンロードした `_v1.3.3.apk` を開く
 3. 「この提供元のアプリを許可」と出たら、許可して「インストール」
 
 Google Playを通さないアプリなので、確認の画面が出ます。新しい版は上書きで入れれば、記録が残ります。
