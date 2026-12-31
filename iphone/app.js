@@ -299,6 +299,7 @@ function render(){document.documentElement.dataset.theme=C.theme;const m=$('#mai
 // ---------- question view ----------
 let cur=-1,shown='',plOpen=false,snip=null;
 const ov=(i,on,cls='')=>`<span class="ov ${on?'on ':''}${cls}">${i+1}</span>`;
+let resUp=true,tapA='';
 function view(q,an,rev,gi){const sl=slots(q),p=q.p;
   const cls=(s,i)=>rev?(i==sl[s].a?' ok':an[s]===i?' ng':''):'';
   const A=(s,i)=>`data-a="${s},${i}" aria-pressed="${an[s]===i}"${rev?' disabled':''}`;
@@ -306,23 +307,24 @@ function view(q,an,rev,gi){const sl=slots(q),p=q.p;
   const pics=(s,a)=>`<div class="pics">${a.map((c,i)=>`<button class="pic${cls(s,i)}" ${A(s,i)} aria-label="絵${i+1}">${Pic.svg(c)}${ov(i)}</button>`).join('')}</div>`;
   const row=s=>`<div class="bl"><b>${sl[s].n}</b>${Array.from({length:sl[s].k},(_,i)=>`<button class="ov${cls(s,i)}" ${A(s,i)}>${i+1}</button>`).join('')}</div>`;
   const opts=o=>`<div class="opts">${o.map((x,i)=>`<span>${'①②③④⑤⑥'[i]} ${esc(x)}</span>`).join('')}</div>`;
-  const bx=(s,o)=>`<span class="bx">${sl[s].n}</span>${rev?`<span class="an">${esc(o[sl[s].a])}</span>`:an[s]!=null?`<span class="an" style="color:inherit">${esc(o[an[s]])}</span>`:''}`;
+  const bx=(s,o)=>`<span class="bx">${sl[s].n}</span>${rev?`<span class="an">${esc(o[sl[s].a])}</span>`:`<span class="pk">${an[s]!=null?'①②③④⑤⑥'[an[s]]:''}</span>`}`;
+  const st=x=>`<div class="stk">${x}</div>`,se=x=>`<section>${x}</section>`;
   const qt=(n,t)=>`<div class="qt"><em>問${n}</em>${esc(t)}</div>`;
   let h=q.sc?`<div class="sc">${esc(q.sc)}</div>`:'';
   if(p=='1a')h+='<div class="sc">聞こえてくる英文の内容に最も近いものを選びなさい。</div>'+list(0,q.ch);
   else if(p=='1b')h+='<div class="sc">聞こえてくる英文の内容に最も近い絵を選びなさい。</div>'+pics(0,q.pics);
   else if(p=='2'){h+=`<div class="qt">${esc(q.q)}</div>`;h+=q.pic?`<div class="pic big">${Pic.svg(q.pic)}</div><div class="bl" style="gap:14px;justify-content:center">${[0,1,2,3].map(i=>`<button class="ov${cls(0,i)}" style="width:52px;height:60px" ${A(0,i)}>${i+1}</button>`).join('')}</div>`:pics(0,q.pics)}
   else if(p=='3')h+=`<div class="qt">${esc(q.q)}</div>`+list(0,q.ch);
-  else if(p=='4a'){if(q.g)h+=`<div class="sc">話を聞き，グラフの空所に最も適切なものを選びなさい。</div><div class="gc">${Chart.svg(q.g,{blank:['18','19','20','21']})}</div>`+opts(q.opt);else h+=`<div class="sc">話を聞き，内容を表した絵を，聞こえてくる順番に並べなさい。${q.pics.length>4?'使わない絵が1枚あります。':''}</div><div class="pics">${q.pics.map((c,i)=>`<div class="pic">${Pic.svg(c)}${ov(i)}</div>`).join('')}</div><div style="height:8px"></div>`;h+=[0,1,2,3].map(row).join('')}
-  else if(p=='4b')h+=`<div class="sc">話を聞き，表の空所に最も適切なものを選びなさい。同じ選択肢を2回以上使ってもかまいません。</div><table><tr>${q.h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${q.r.map(r=>`<tr>${r.map(c=>/^#\d$/.test(c)?`<td>${bx(+c[1],q.opt)}</td>`:`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`+opts(q.opt)+[0,1,2,3].map(row).join('');
-  else if(p=='4c'){const M=S.memo||(S.memo={});h+=`<div class="sc">四人の説明を聞き，三つの条件をすべて満たすものを選びなさい。表はメモ用です（タップで○×）。</div><div class="opts" style="display:block">${q.c.map((c,i)=>`<div>${'ABC'[i]}. ${esc(c)}</div>`).join('')}</div><table><tr><th></th><th>A</th><th>B</th><th>C</th></tr>${q.ch.map((n,i)=>`<tr><th style="text-align:left">${'①②③④'[i]} ${esc(n)}</th>${[0,1,2].map(j=>{const mk=rev?q.ox[q.sp.indexOf(i)][j]=='o'?'○':'×':M[gi+','+i+j]||'';return `<td class="m" data-memo="${gi},${i}${j}">${mk}</td>`}).join('')}</tr>`).join('')}</table><div class="qt">条件に最も合うのは</div>`+list(0,q.ch)}
-  else if(p=='5'){h+=`<div class="wk"><h3>${esc(q.title)}</h3><ul>${q.w.map(x=>`<li>${esc(x).replace('[27]','<span class="bx">27</span>'+(rev?` <b style="color:var(--ok)">${esc(q.ch1[q.a1])}</b>`:''))}</li>`).join('')}</ul><table><tr>${q.h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${q.r.map(r=>`<tr>${r.map(c=>/^#\d$/.test(c)?`<td>${bx(1+ +c[1],q.opt)}</td>`:`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`
-    +qt(27,'空所27に入るものを選びなさい。')+list(0,q.ch1)+`<div class="qt"><em>問28〜31</em>表の空所に入るものを選びなさい。</div>`+opts(q.opt)+[1,2,3,4].map(row).join('')
+  else if(p=='4a'){if(q.g)h+=`<div class="sc">話を聞き，グラフの空所に最も適切なものを選びなさい。</div>`+st(`<div class="gc">${Chart.svg(q.g,{blank:['18','19','20','21']})}</div>`)+opts(q.opt);else h+=`<div class="sc">話を聞き，内容を表した絵を，聞こえてくる順番に並べなさい。${q.pics.length>4?'使わない絵が1枚あります。':''}</div>`+st(`<div class="pics sm">${q.pics.map((c,i)=>`<div class="pic">${Pic.svg(c)}${ov(i)}</div>`).join('')}</div>`);h+=[0,1,2,3].map(row).join('')}
+  else if(p=='4b')h+=`<div class="sc">話を聞き，表の空所に最も適切なものを選びなさい。同じ選択肢を2回以上使ってもかまいません。</div>`+st(`<table><tr>${q.h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${q.r.map(r=>`<tr>${r.map(c=>/^#\d$/.test(c)?`<td>${bx(+c[1],q.opt)}</td>`:`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`)+opts(q.opt)+[0,1,2,3].map(row).join('');
+  else if(p=='4c'){const M=S.memo||(S.memo={});h+=`<div class="sc">四人の説明を聞き，三つの条件をすべて満たすものを選びなさい。表はメモ用です（タップで○×）。</div><div class="stk"><div class="opts" style="display:block">${q.c.map((c,i)=>`<div>${'ABC'[i]}. ${esc(c)}</div>`).join('')}</div><table><tr><th></th><th>A</th><th>B</th><th>C</th></tr>${q.ch.map((n,i)=>`<tr><th style="text-align:left">${'①②③④'[i]} ${esc(n)}</th>${[0,1,2].map(j=>{const mk=rev?q.ox[q.sp.indexOf(i)][j]=='o'?'○':'×':M[gi+','+i+j]||'';return `<td class="m" data-memo="${gi},${i}${j}">${mk}</td>`}).join('')}</tr>`).join('')}</table></div><div class="qt">条件に最も合うのは</div>`+list(0,q.ch)}
+  else if(p=='5'){h+=se(st(`<div class="wk"><h3>${esc(q.title)}</h3><ul>${q.w.map(x=>`<li>${esc(x).replace('[27]','<span class="bx">27</span>'+(rev?` <b style="color:var(--ok)">${esc(q.ch1[q.a1])}</b>`:''))}</li>`).join('')}</ul><table><tr>${q.h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${q.r.map(r=>`<tr>${r.map(c=>/^#\d$/.test(c)?`<td>${bx(1+ +c[1],q.opt)}</td>`:`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`)
+    +qt(27,'空所27に入るものを選びなさい。')+list(0,q.ch1)+`<div class="qt"><em>問28〜31</em>表の空所に入るものを選びなさい。</div>`+opts(q.opt)+[1,2,3,4].map(row).join(''))
     +`<div class="qt"><em>問32</em>学生A・Bの発言のうち，講義の内容と一致するものは</div>`+list(5,['Aの発言のみ','Bの発言のみ','どちらの発言も一致する','どちらの発言も一致しない'])
-    +qt(33,q.q3)+`<div class="gc">${Chart.svg(q.g)}</div>`+list(6,q.ch3)}
+    +se(st(qt(33,q.q3)+`<div class="gc">${Chart.svg(q.g)}</div>`)+list(6,q.ch3))}
   else if(p=='6a')h+=q.Q.map((x,i)=>qt(34+i,x[0])+list(i,x[1])).join('');
   else if(p=='6b')h+=qt(36,q.q1)+list(0,q.ch1)+qt(37,q.q2)+q.g.map((g,i)=>`<button class="gc${cls(1,i)}" ${A(1,i)} aria-label="図${i+1}">${Chart.svg(g,{pad:1})}${ov(i)}</button>`).join('');
-  if(rev)h=result(q,an,gi)+h+script(q);
+  if(rev){h=se(h);h=resUp?result(q,an,gi)+h+script(q):h+result(q,an,gi)+script(q)}
   return h}
 function result(q,an,gi){const g=S.gs[gi],any=an.some(x=>x!=null),pt=points(q,an),m=MAX[q.p];return (any||S.mode=='exam'||S.mode=='slow'?`<div class="res ${pt==m?'o':'x'}">${pt==m?'正解':pt?'一部正解':'不正解'}　${pt} / ${m}点</div>`:'')+`<div class="ex">${esc(q.ex)}<span class="kd">${kinds(q).map(k=>`<i>${KIND[k][0]}</i>`).join('')}</span></div>`}
 function lines(q){const nm=v=>v=='W'?'女性':v=='M'?'男性':v;
@@ -349,11 +351,11 @@ function tick(){if(!S)return;if(N&&!snip){try{st=JSON.parse(N.state())}catch(e){
   if(!plOpen)return;const g=S.gs[gi],q=Q[g.id],rev=S.mode=='slow'?!!S.done[gi]:(S.mode!='exam'&&(it.p=='rev'||it.p=='re'||!!S.done[gi]));
   if(S.mode=='watch'&&rev&&!S.done[gi]&&q&&S.an[gi]&&S.an[gi].some(x=>x!=null))finish(gi);
   const sig=[gi,rev,S.peek,JSON.stringify(S.an[gi]||0),S.memoN||0].join();
-  if(sig!=shown){const top=gi!=cur;shown=sig;cur=gi;const b=$('#q'),y=b.scrollTop,first=rev&&S.revd!=gi;if(rev)S.revd=gi;
+  if(sig!=shown){const top=gi!=cur;shown=sig;cur=gi;const b=$('#q'),y=b.scrollTop,ears=S.mode=='ears'&&!S.peek;if(top)resUp=rev;S.revd=rev?gi:S.revd;const hit=!top&&!ears&&tapA?b.querySelector(`[data-a="${tapA}"]`):null,hy=hit?hit.getBoundingClientRect().top:0,key=tapA;tapA='';
     if(!q)b.innerHTML='<div class="ears"><div class="big">おつかれさまでした</div></div>';
     else if(S.mode=='ears'&&!S.peek)b.innerHTML=`<div class="ears"><div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div><div class="big">第${big(q.p)}問 ${SUBN[q.p]}</div><p class="sub">${esc(q.sc||'')}</p></div>${rev?result(q,[],gi)+script(q):`<div style="text-align:center;margin-top:22px"><button class="btn" data-do="peek">問題を見る</button></div>`}`;
     else b.innerHTML=view(q,an(gi),rev,gi);
-    b.scrollTop=top||first?0:y;
+    b.scrollTop=top?0:y;if(hit){const n=b.querySelector(`[data-a="${key}"]`);if(n){const d=n.getBoundingClientRect().top-hy;if(Math.abs(d)>1)b.scrollTop+=d}}
     $('#star').setAttribute('aria-pressed',!!(q&&F[q.id]));$('#star').style.visibility=q?'':'hidden';
     $('#pt').textContent=S.mode=='slow'?S.title:q?name(g):S.title}
   $('#ps').textContent=S.mode=='slow'?`${S.si+1} / ${S.seq.length}問目`:S.limit?`${S.title}　のこり${Math.max(0,Math.ceil((S.limit-(st.played||0))/60000))}分`:`${gi+1} / ${S.gs.length}`;
@@ -365,8 +367,9 @@ function sync(it,gi,rev){if(!plOpen)return;const pl=snip?!snip.over&&snip.st&&sn
   // progress inside the current phase
   let a=S.at||0,b=a;while(a>0&&S.items[a-1].g==gi&&S.items[a-1].p==it.p)a--;while(b<S.items.length-1&&S.items[b+1].g==gi&&S.items[b+1].p==it.p)b++;
   let d=0,t=0;for(let i=a;i<=b;i++){const x=i==(S.at||0)&&st.dur?st.dur:dur(S.items[i]);if(i<(S.at||0))d+=x;t+=x}if(st.on)d+=Math.min(st.pos||0,dur(it)||1e9);
-  const e=S.mode=='slow'&&(st.ended||snip||rev&&!st.on);$('#ph').textContent=snip?'もう一度':e?(rev?'':'答えをえらぶ'):S.mode=='ears'&&it.p=='pre'?'場面':LBL[it.p]||'';$('#hb').style.width=(t&&!snip&&!e?Math.min(1,d/t)*100:0)+'%';$('#pl').textContent=snip||e||!t?'':Math.max(0,Math.ceil((t-d)/1000/C.speed))+'秒';
-  const rs=S.mode!='ears'&&st.on&&!st.ended&&!snip&&!S.stopped&&it.p=='pre'&&it.s>=2500&&(!S.at||S.items[S.at-1].g!=gi);
+  const e=S.mode=='slow'&&(st.ended||snip||rev&&!st.on),q=Q[S.gs[gi].id],mk=S.mode=='slow'&&rev&&!snip&&q&&S.an[gi]?[points(q,S.an[gi]),MAX[q.p]].join():'',ph=$('#ph'),pw=ph.parentElement;if((pw.dataset.k||'')!=mk){pw.dataset.k=mk;pw.classList.toggle('mk',!!mk);if(mk){const [a,m]=mk.split(',');ph.innerHTML=`<span class="${a==m?'o':'x'}">${a==m?'正解':+a?'一部正解':'不正解'}　${a} / ${m}点</span>`;$('#pl').innerHTML='<button data-do="exsc">解説を見る</button>'}}
+  if(!mk){ph.textContent=snip?'もう一度':e?(rev?'':'答えをえらぶ'):S.mode=='ears'&&it.p=='pre'?'場面':LBL[it.p]||'';$('#hb').style.width=(t&&!snip&&!e?Math.min(1,d/t)*100:0)+'%';$('#pl').textContent=snip||e||!t?'':Math.max(0,Math.ceil((t-d)/1000/C.speed))+'秒'}
+  const rs=S.mode!='ears'&&!(S.mode=='slow'&&rev)&&st.on&&!st.ended&&!snip&&!S.stopped&&it.p=='pre'&&it.s>=2500&&(!S.at||S.items[S.at-1].g!=gi);
   let nx='';if(rs)nx='<button class="btn sm" data-do="rm" aria-label="先読みを5秒へらす">−5秒</button><button class="btn sm" data-do="rp" aria-label="先読みを5秒ふやす">＋5秒</button><button class="btn main" data-do="skip">すぐ聞く</button>';else if(S.mode=='slow'){if(rev)nx=`<button class="btn" data-do="again">もう一度きく</button><button class="btn main" data-do="nextq">${S.si+1<S.seq.length?'次の問題':'おわる'}</button>`;else if(it.p=='pre'&&st.on&&!st.ended&&t>4000)nx='<button class="btn" data-do="skip">すぐ聞く</button>';else{const x=an(gi),n=x.filter(v=>v!=null).length;if(x.length>1||S.multi)nx=`<button class="btn${n==x.length?' main':''}" data-do="grade">${n==x.length?'答え合わせ':'ここまでで答え合わせ'}</button>`;else if(st.ended)nx='<button class="btn" data-do="again">もう一度きく</button><button class="btn" data-do="grade">わからない</button>'}}
   else if(S.stopped)nx='<button class="btn main" data-do="cont">つづきから再生</button>';
   else if(it.p=='pre'&&t>4000&&S.mode!='ears')nx='<button class="btn" data-do="skip">すぐ聞く</button>';
@@ -398,7 +401,7 @@ const ACT={...TA,menu(){const m=menu(),l=m.ids.filter(x=>!mDone(m,x[0])).map(x=>
   again(){if(S.done[0]){const q=Q[S.gs[0].id];snippet(q.k.m,0);return}snip=null;const i=S.items.findIndex(x=>x.p=='m');send(S.items,S.gs.map(name),0,i);tick()},
   grade(){finish(0);if(!S.done[0])S.done[0]=1;tick()},
   nextq(){if(S.ret)return quit();const i=S.si+1;snip=null;if(i>=S.seq.length){toast('最後まで解きました');quit();return}const b=S.back,t=S.title,s=S.seq;slow(s,t,i,b)},
-  dl(){Web.save()}};
+  dl(){Web.save()},exsc(){const b=$('#q'),e=b.querySelector('.res');if(e)b.scrollTo({top:b.scrollTop+e.getBoundingClientRect().top-b.getBoundingClientRect().top-12,behavior:'smooth'})}};
 const tvKey=()=>{const k=kind(),e=k=='r'&&C.rway=='ears';return KEY[k][e?'min':G(k,'by')]};
 function setTv(v){if(!(v>0))return;v=Math.round(v);const k=tvKey(),pt=k=='tpt'||k=='rpt';C[k]=pt?Math.max(3,Math.min(PTMAX,v)):Math.max(1,Math.min(k=='rmin'&&C.rway=='ears'?180:60,v));cfg()}
 document.addEventListener('focusin',e=>{if(e.target.id=='tv'||e.target.id=='tg'||e.target.dataset.pi)e.target.select()});
@@ -434,7 +437,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-mem
     if(d.run=='slow')return slow(fresh(l),t);if(d.run=='wrong')return slow(fresh(l.filter(wrong)),t+' まちがい直し');if(d.run=='fav')return slow(l.filter(q=>F[q.id]),t+' 星の問題');
     if(d.run=='busone'){const o=C.parts;C.parts=[P];try{bus()}finally{C.parts=o}return}
     const gs=[];for(let r=0,R=P<'4'?1:3;r<R;r++)for(const p of f)fresh(D.parts[p]).slice(r*COUNT[p],(r+1)*COUNT[p]).forEach((q,i)=>gs.push({id:q.id,no:FIRST[p]+i}));return start(gs,'exam',t+' 本番の間')}
-  if(d.a){const [s,i]=d.a.split(',').map(Number),gi=cur,x=an(gi);if(S.mode!='slow'&&S.done[gi]&&S.mode!='exam')return;x[s]=x[s]===i?null:i;if(S.mode=='exam'&&S.done[gi]){/* late change: keep the record honest */const id=S.gs[gi].id,np=points(Q[id],x);trend(id,np-(H[id].p||0),0);stage(id,np);save('h',H)}keep();if(S.mode=='slow'&&x.length==1&&x[0]!=null)finish(0);tick();return}
+  if(d.a){tapA=d.a;const [s,i]=d.a.split(',').map(Number),gi=cur,x=an(gi);if(S.mode!='slow'&&S.done[gi]&&S.mode!='exam')return;x[s]=x[s]===i?null:i;if(S.mode=='exam'&&S.done[gi]){/* late change: keep the record honest */const id=S.gs[gi].id,np=points(Q[id],x);trend(id,np-(H[id].p||0),0);stage(id,np);save('h',H)}keep();if(S.mode=='slow'&&x.length==1&&x[0]!=null)finish(0);tick();return}
   if(d.memo){const M=S.memo||(S.memo={});M[d.memo]={'':'○','○':'×','×':''}[M[d.memo]||''];S.memoN=(S.memoN||0)+1;tick();return}
   if(d.ln){const [k,i]=d.ln.split(',');if(S.mode!='slow'){toast('再生中は使えません。終わったあとの見直しで使えます');return}snippet(k,+i);document.querySelectorAll('.ln.now').forEach(x=>x.classList.remove('now'));b.classList.add('now');return}
   if(d.rv)return review(+d.rv)});

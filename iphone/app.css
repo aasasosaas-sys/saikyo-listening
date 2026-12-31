@@ -124,6 +124,12 @@ td.m{height:44px;font-size:20px;cursor:pointer;width:22%}td .an{color:var(--ok);
 .ex .kd{display:block;margin-top:8px}.ex .kd i{display:inline-block;font-style:normal;font-size:12px;border:1px solid var(--mark);color:var(--mark);border-radius:99px;padding:1px 10px;margin-right:6px}
 .sk{display:block;width:100%;text-align:left;padding:10px 0 4px;border-top:1px solid var(--line)}.sk .st{display:flex;align-items:baseline}.sk .st b{font-size:15.5px;flex:none}.sk .st .sub{margin-left:10px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sk .st i{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
 #xd{font:600 15px/1.2 inherit;font-family:inherit;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px}
+.stk{position:sticky;top:-12px;z-index:3;background:var(--bg);margin:0 -16px 10px;padding:12px 16px 8px;border-bottom:1px solid var(--line);max-height:58vh;overflow-y:auto}
+.stk table{font-size:13px;line-height:1.25;margin:0}.stk td,.stk th{padding:4px 4px}.stk td .bx{min-width:28px;line-height:20px}.stk td.m{height:34px;font-size:18px}.stk .opts{margin:0 0 6px;padding:5px 10px;font-size:14px;line-height:1.4}
+.stk .wk{margin:0;padding:8px 10px;font-size:13.5px;line-height:1.4;border-width:1.2px}.stk .wk h3{font-size:14.5px;margin:0 0 3px}.stk .wk li{margin:1px 0}.stk .wk table{margin-top:6px;font-size:12.5px}.stk .gc{margin:0 auto;max-width:460px}.stk .qt{margin:0 0 6px;font-size:16px}
+.stk .pics.sm{grid-template-columns:repeat(3,1fr);gap:6px}.pk{display:inline-block;min-width:1.15em;margin-left:3px;font-weight:700}.wk .bx+.pk:empty{min-width:0}
+.ph.mk .bar{visibility:hidden}.ph.mk b{white-space:nowrap;font-size:16px}.ph.mk .o{color:var(--ok)}.ph.mk .x{color:var(--ng)}.ph.mk b span{min-width:0}.ph.mk button{color:var(--mark);font-weight:700;font-size:14.5px;min-height:36px;white-space:nowrap}
+@media(max-height:560px){.stk{position:static;max-height:none}}
 
 html{-webkit-text-size-adjust:100%;overscroll-behavior:none}body{-webkit-touch-callout:none}
 body,#player,#tut{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
