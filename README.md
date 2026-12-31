@@ -39,6 +39,6 @@ Google Playを通さないアプリなので、確認の画面が出ます。新
 
 個人の学習には無料で使えます。このページのリンクも自由に共有できます。
 
-問題文・音声・解説・訳・図・プログラムの**無断コピーと再配布、AIの学習への利用、AIを使った抜き出しや複製は禁止**です。くわしくは [利用条件](LICENSE) を見てください。OpenMojiなど他の人の素材には、それぞれのライセンスが適用されます。
+問題文・音声・解説・訳・図・プログラムの**コピー・改変・再配布、AIの学習への利用、AIを使った抜き出しや複製は、持ち主（aasasosaas-sys）本人以外は禁止**です。くわしくは [利用条件](LICENSE) を見てください。OpenMojiなど他の人の素材には、それぞれのライセンスが適用されます。
 
-**No AI training, scraping or copying.** The content of this app may not be used to train AI models, or be extracted or reproduced by AI systems. See [LICENSE](LICENSE).
+**No AI training, scraping or copying.** The content of this app may not be used to train AI models, or be extracted or reproduced by AI systems, by anyone other than the owner (aasasosaas-sys). See [LICENSE](LICENSE).
